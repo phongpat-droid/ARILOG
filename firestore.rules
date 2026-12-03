@@ -1,0 +1,63 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Protected billing & quota fields cannot be modified directly by the client
+    function protectedUserFieldsUnchanged() {
+      let protectedKeys = [
+        'subscription_tier',
+        'trial_ends_at',
+        'promo_code_used',
+        'stripe_customer_id',
+        'ai_scan_usage',
+        'cached_coach_insight'
+      ];
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(protectedKeys);
+    }
+
+    // ath_users/{uid}: strictly isolated to account owner
+    match /ath_users/{uid} {
+      allow read: if isOwner(uid);
+
+      // Initial profile creation on first login: enforce initial trial tier & no forged VIP/Pro status
+      allow create: if isOwner(uid)
+        && request.resource.data.subscription_tier == 'trial'
+        && request.resource.data.promo_code_used == null
+        && request.resource.data.stripe_customer_id == null;
+
+      // Profile updates: owner can update profile preferences, but billing/quota fields are server-managed
+      allow update: if isOwner(uid) && protectedUserFieldsUnchanged();
+
+      // Deletion is allowed by owner (and also handled via /api/account/delete)
+      allow delete: if isOwner(uid);
+    }
+
+    // ath_workouts/{workout_id}: strictly isolated to workout owner
+    match /ath_workouts/{workoutId} {
+      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid;
+
+      allow update: if isSignedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid;
+
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // ath_vip_codes/{code}: server-only via Admin SDK (/api/vip/redeem) to prevent enumeration & tampering
+    match /ath_vip_codes/{code} {
+      allow read, write: if false;
+    }
+  }
+}
