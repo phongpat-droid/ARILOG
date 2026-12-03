@@ -28,17 +28,22 @@ service cloud.firestore {
     match /ath_users/{uid} {
       allow read: if isOwner(uid);
 
-      // Initial profile creation on first login: enforce initial trial tier & no forged VIP/Pro status
+      // Initial profile creation on first login: enforce initial trial tier & no forged VIP/Pro status.
+      // The client sets a 7-day trial from its own clock, so allow 1 day of clock skew.
       allow create: if isOwner(uid)
         && request.resource.data.subscription_tier == 'trial'
+        && request.resource.data.trial_ends_at is timestamp
+        && request.resource.data.trial_ends_at <= request.time + duration.value(8, 'd')
         && request.resource.data.promo_code_used == null
-        && request.resource.data.stripe_customer_id == null;
+        && request.resource.data.stripe_customer_id == null
+        && request.resource.data.ai_scan_usage.count == 0
+        && request.resource.data.cached_coach_insight == null;
 
       // Profile updates: owner can update profile preferences, but billing/quota fields are server-managed
       allow update: if isOwner(uid) && protectedUserFieldsUnchanged();
 
-      // Deletion is allowed by owner (and also handled via /api/account/delete)
-      allow delete: if isOwner(uid);
+      // Server-only via /api/account/delete: a client delete + re-create would reset trial & quota
+      allow delete: if false;
     }
 
     // ath_workouts/{workout_id}: strictly isolated to workout owner
