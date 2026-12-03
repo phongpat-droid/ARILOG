@@ -34,7 +34,12 @@ export default function TodayScanPage() {
     <div className="space-y-5">
       {/* Header Row */}
       <div className="flex items-center justify-between gap-2">
-        <div>
+        <div className="min-w-0">
+          {profile && (
+            <p className="text-xs font-bold text-[#007e78] truncate">
+              {format(t.today.greeting, { name: profile.display_name })}
+            </p>
+          )}
           <h1 className="text-xl font-black tracking-tight text-slate-950">
             {t.today.title}
           </h1>

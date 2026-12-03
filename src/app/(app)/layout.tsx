@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Crown, Dumbbell, Sparkles } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
 import { WorkoutsProvider } from "@/contexts/WorkoutsContext";
+import { Avatar } from "@/components/profile/Avatar";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { IosInstallBanner } from "@/components/layout/IosInstallBanner";
 import { PaywallModal } from "@/components/billing/PaywallModal";
@@ -86,6 +88,13 @@ export default function AuthenticatedAppLayout({
               >
                 {tierLabel}
               </button>
+              <Link href="/profile" aria-label={t.profile.title} className="shrink-0">
+                <Avatar
+                  name={profile.display_name}
+                  photoURL={firebaseUser.photoURL}
+                  className="h-8 w-8 text-[11px]"
+                />
+              </Link>
             </div>
           </div>
         </header>

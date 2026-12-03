@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ScanLine, Dumbbell, Activity, Sparkles } from "lucide-react";
+import { ScanLine, Dumbbell, Activity, UserRound } from "lucide-react";
 import { useI18n } from "@/contexts/I18nContext";
 
 export function BottomNav() {
@@ -14,7 +14,7 @@ export function BottomNav() {
     { href: "/today", label: t.nav.today, icon: ScanLine },
     { href: "/strength", label: t.nav.strength, icon: Dumbbell },
     { href: "/progress", label: t.nav.progress, icon: Activity },
-    { href: "/profile", label: t.nav.profile, icon: Sparkles },
+    { href: "/profile", label: t.nav.profile, icon: UserRound },
   ];
 
   return (
