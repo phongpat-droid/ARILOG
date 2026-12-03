@@ -2,6 +2,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase/admin";
 import {
   COACH_COOLDOWN_DAYS,
+  DAILY_ANALYSIS_LIMIT,
   FAIR_USE_MONTHLY_SCANS,
   getCurrentUtcMonth,
 } from "@/lib/access-control";
@@ -203,6 +204,60 @@ export async function verifyProAndConsumeScan(uid: string): Promise<AthUser> {
       ai_scan_usage: nextUsage,
     };
   });
+}
+
+/** Gives back one monthly scan when the AI call failed. */
+export async function refundScan(uid: string, month: string): Promise<void> {
+  const db = getAdminDb();
+  const userRef = db.collection("ath_users").doc(uid);
+  await db.runTransaction(async (tx) => {
+    const usage = (await tx.get(userRef)).data()?.ai_scan_usage;
+    if (usage?.month !== month || !(usage.count > 0)) return;
+    tx.update(userRef, { ai_scan_usage: { month, count: usage.count - 1 } });
+  });
+}
+
+// ath_ai_limits/{uid} is server-only: Firestore rules deny all client access by default.
+function aiLimitsRef(uid: string) {
+  return getAdminDb().collection("ath_ai_limits").doc(uid);
+}
+
+/** Caps the free-of-scan Pre-WOD analysis step per UTC day. */
+export async function consumeDailyAnalysis(uid: string): Promise<void> {
+  const ref = aiLimitsRef(uid);
+  const day = new Date().toISOString().slice(0, 10);
+  await getAdminDb().runTransaction(async (tx) => {
+    const data = (await tx.get(ref)).data();
+    const count = data?.analyze_day === day ? Number(data.analyze_count || 0) : 0;
+    if (count >= DAILY_ANALYSIS_LIMIT) {
+      throw new AccessError(
+        "ANALYSIS_LIMIT",
+        `Daily analysis limit reached (${DAILY_ANALYSIS_LIMIT}/day). Try again tomorrow (UTC).`,
+        429
+      );
+    }
+    tx.set(ref, { analyze_day: day, analyze_count: count + 1 }, { merge: true });
+  });
+}
+
+/** Allows one coach request at a time; the lock expires if the server dies mid-request. */
+export async function acquireCoachLock(uid: string): Promise<void> {
+  const ref = aiLimitsRef(uid);
+  await getAdminDb().runTransaction(async (tx) => {
+    const until = Number((await tx.get(ref)).data()?.coach_lock_until || 0);
+    if (until > Date.now()) {
+      throw new AccessError(
+        "COACH_BUSY",
+        "AI Coach is already analyzing. Please wait a moment.",
+        429
+      );
+    }
+    tx.set(ref, { coach_lock_until: Date.now() + 2 * 60 * 1000 }, { merge: true });
+  });
+}
+
+export async function releaseCoachLock(uid: string): Promise<void> {
+  await aiLimitsRef(uid).set({ coach_lock_until: 0 }, { merge: true });
 }
 
 /**

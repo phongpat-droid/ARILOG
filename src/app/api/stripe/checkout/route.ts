@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiErrorResponse } from "@/lib/api-errors";
 import { getAdminDb, verifyIdTokenFromRequest } from "@/lib/firebase/admin";
 import { getStripeClient, getStripePriceId } from "@/lib/stripe";
 import type { BillingInterval, CurrencyCode } from "@/types/arilog";
@@ -56,9 +57,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ url: session.url, sessionId: session.id });
   } catch (err) {
-    const msg =
-      err instanceof Error ? err.message : "Failed to create Stripe checkout";
-    const status = msg.startsWith("UNAUTHORIZED") ? 401 : 500;
-    return NextResponse.json({ error: msg }, { status });
+    return apiErrorResponse(err, "Failed to create Stripe checkout");
   }
 }

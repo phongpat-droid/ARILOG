@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiErrorResponse } from "@/lib/api-errors";
 import { getAdminDb, verifyIdTokenFromRequest } from "@/lib/firebase/admin";
 import { getStripeClient } from "@/lib/stripe";
 
@@ -31,9 +32,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ url: portalSession.url });
   } catch (err) {
-    const msg =
-      err instanceof Error ? err.message : "Failed to open Stripe billing portal";
-    const status = msg.startsWith("UNAUTHORIZED") ? 401 : 500;
-    return NextResponse.json({ error: msg }, { status });
+    return apiErrorResponse(err, "Failed to open Stripe billing portal");
   }
 }

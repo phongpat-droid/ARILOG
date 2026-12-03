@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
+import { MAX_IMAGE_CHARS, apiErrorResponse, assertMaxSize } from "@/lib/api-errors";
 import { Type, type Schema } from "@google/genai";
 import { verifyIdTokenFromRequest } from "@/lib/firebase/admin";
 import {
-  AccessError,
+  consumeDailyAnalysis,
+  refundScan,
   fetchUserWorkoutsServer,
   formatAthleteProfileForPrompt,
   verifyProAndConsumeScan,
@@ -380,6 +382,7 @@ function sanitizeBoard(
 }
 
 export async function POST(request: Request) {
+  let charged: { uid: string; month: string } | null = null;
   try {
     const decoded = await verifyIdTokenFromRequest(request);
     const body = (await request.json()) as {
@@ -390,6 +393,11 @@ export async function POST(request: Request) {
       raceRequest?: RacePlanRequestPayload;
       lang?: "en" | "th";
     };
+
+    assertMaxSize(body.imageBase64, MAX_IMAGE_CHARS);
+    assertMaxSize(body.workoutText, 5000);
+    assertMaxSize(body.board, 30000);
+    assertMaxSize(body.raceRequest, 10000);
 
     const mode =
       body.mode ||
@@ -414,6 +422,7 @@ export async function POST(request: Request) {
       }
 
       const user = await verifyProAndConsumeScan(decoded.uid);
+      charged = { uid: decoded.uid, month: user.ai_scan_usage.month };
       const lang = body.lang || user.preferred_lang || "en";
       const responseLangName = lang === "th" ? "Thai (ภาษาไทย)" : "English";
 
@@ -460,6 +469,7 @@ Return STRICT JSON matching the schema.`;
       }
 
       const user = await verifyProAndConsumeScan(decoded.uid);
+      charged = { uid: decoded.uid, month: user.ai_scan_usage.month };
       const workouts = await fetchUserWorkoutsServer(decoded.uid);
       const lang = body.lang || user.preferred_lang || "en";
       const unit = user.preferred_unit || "kg";
@@ -641,6 +651,7 @@ Return STRICT JSON matching the schema.`;
       }
 
       const user = await verifyProAndConsumeScan(decoded.uid);
+      charged = { uid: decoded.uid, month: user.ai_scan_usage.month };
       const lang = body.lang || user.preferred_lang || "en";
       const responseLangName = lang === "th" ? "Thai (ภาษาไทย)" : "English";
       const { mimeType, data } = parseBase64Image(body.imageBase64);
@@ -728,6 +739,7 @@ Return STRICT JSON matching this exact shape (no markdown fences, no extra text)
     }
 
     const user = await verifyProOnly(decoded.uid);
+    await consumeDailyAnalysis(decoded.uid);
     const workouts = await fetchUserWorkoutsServer(decoded.uid);
     const lang = body.lang || user.preferred_lang || "en";
     const unit = user.preferred_unit || "kg";
@@ -965,14 +977,7 @@ Return STRICT JSON matching this exact shape (no markdown fences, no extra text)
       plan,
     });
   } catch (err) {
-    if (err instanceof AccessError) {
-      return NextResponse.json(
-        { error: err.message, code: err.code },
-        { status: err.status }
-      );
-    }
-    const msg = err instanceof Error ? err.message : "Pre-WOD scan failed";
-    const status = msg.startsWith("UNAUTHORIZED") ? 401 : 500;
-    return NextResponse.json({ error: msg }, { status });
+    if (charged) await refundScan(charged.uid, charged.month).catch(console.error);
+    return apiErrorResponse(err, "Pre-WOD scan failed");
   }
 }

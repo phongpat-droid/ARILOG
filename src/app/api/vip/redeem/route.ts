@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiErrorResponse } from "@/lib/api-errors";
 import { Timestamp } from "firebase-admin/firestore";
 import { getAdminDb, verifyIdTokenFromRequest } from "@/lib/firebase/admin";
 
@@ -66,9 +67,6 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Failed to redeem VIP code";
-    if (msg.startsWith("UNAUTHORIZED")) {
-      return NextResponse.json({ error: msg }, { status: 401 });
-    }
     if (
       msg.startsWith("INVALID_CODE") ||
       msg.startsWith("CODE_EXHAUSTED") ||
@@ -79,6 +77,6 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return apiErrorResponse(err, "Failed to redeem VIP code");
   }
 }

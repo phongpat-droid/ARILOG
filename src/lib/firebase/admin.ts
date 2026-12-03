@@ -61,5 +61,10 @@ export async function verifyIdTokenFromRequest(
   if (!idToken) {
     throw new Error("UNAUTHORIZED: Empty Bearer token");
   }
-  return getAdminAuth().verifyIdToken(idToken);
+  const auth = getAdminAuth(); // configuration errors stay 500
+  try {
+    return await auth.verifyIdToken(idToken);
+  } catch {
+    throw new Error("UNAUTHORIZED: Invalid or expired token");
+  }
 }

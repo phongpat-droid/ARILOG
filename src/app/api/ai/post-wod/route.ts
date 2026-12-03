@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
+import { MAX_IMAGE_CHARS, apiErrorResponse, assertMaxSize } from "@/lib/api-errors";
 import { Type, type Schema } from "@google/genai";
 import { verifyIdTokenFromRequest } from "@/lib/firebase/admin";
-import { AccessError, verifyProAndConsumeScan } from "@/lib/server-access";
+import { refundScan, verifyProAndConsumeScan } from "@/lib/server-access";
 import {
   generateJsonWithFallback,
   parseBase64Image,
@@ -131,6 +132,7 @@ function normalizePartType(raw: unknown): PartType {
 }
 
 export async function POST(request: Request) {
+  let charged: { uid: string; month: string } | null = null;
   try {
     const decoded = await verifyIdTokenFromRequest(request);
     const body = (await request.json()) as {
@@ -145,7 +147,11 @@ export async function POST(request: Request) {
       );
     }
 
+    assertMaxSize(body.imageBase64, MAX_IMAGE_CHARS);
+    assertMaxSize(body.aliases, 1000);
+
     const user = await verifyProAndConsumeScan(decoded.uid);
+    charged = { uid: decoded.uid, month: user.ai_scan_usage.month };
     const aliases =
       body.aliases && body.aliases.length > 0
         ? body.aliases
@@ -281,14 +287,7 @@ Return STRICT JSON matching the schema.`;
       scans_used: user.ai_scan_usage.count,
     });
   } catch (err) {
-    if (err instanceof AccessError) {
-      return NextResponse.json(
-        { error: err.message, code: err.code },
-        { status: err.status }
-      );
-    }
-    const msg = err instanceof Error ? err.message : "Post-WOD scan failed";
-    const status = msg.startsWith("UNAUTHORIZED") ? 401 : 500;
-    return NextResponse.json({ error: msg }, { status });
+    if (charged) await refundScan(charged.uid, charged.month).catch(console.error);
+    return apiErrorResponse(err, "Post-WOD scan failed");
   }
 }

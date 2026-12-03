@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiErrorResponse } from "@/lib/api-errors";
 import {
   getAdminAuth,
   getAdminDb,
@@ -29,14 +30,13 @@ export async function POST(request: Request) {
     // 2. Delete ath_users/{uid} profile document
     await db.collection("ath_users").doc(uid).delete();
 
+    await db.collection("ath_ai_limits").doc(uid).delete();
+
     // 3. Delete Firebase Authentication account
     await getAdminAuth().deleteUser(uid);
 
     return NextResponse.json({ deleted: true });
   } catch (err) {
-    const msg =
-      err instanceof Error ? err.message : "Failed to delete account";
-    const status = msg.startsWith("UNAUTHORIZED") ? 401 : 500;
-    return NextResponse.json({ error: msg }, { status });
+    return apiErrorResponse(err, "Failed to delete account");
   }
 }

@@ -2,6 +2,7 @@ import type { AthUser, SubscriptionTier } from "@/types/arilog";
 
 export const FAIR_USE_MONTHLY_SCANS = 60;
 export const COACH_COOLDOWN_DAYS = 7;
+export const DAILY_ANALYSIS_LIMIT = 20;
 
 export function getCurrentUtcMonth(now: Date = new Date()): string {
   const y = now.getUTCFullYear();

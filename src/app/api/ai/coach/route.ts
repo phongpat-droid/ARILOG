@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
+import { apiErrorResponse } from "@/lib/api-errors";
 import { Timestamp } from "firebase-admin/firestore";
 import { getAdminDb, verifyIdTokenFromRequest } from "@/lib/firebase/admin";
 import {
-  AccessError,
+  acquireCoachLock,
+  releaseCoachLock,
   fetchUserWorkoutsServer,
   formatAthleteProfileForPrompt,
   verifyProForCoach,
@@ -19,12 +21,15 @@ interface GeminiCoachPayload {
 }
 
 export async function POST(request: Request) {
+  let lockedUid: string | null = null;
   try {
     const decoded = await verifyIdTokenFromRequest(request);
     const body = (await request.json().catch(() => ({}))) as {
       lang?: Language;
     };
 
+    await acquireCoachLock(decoded.uid);
+    lockedUid = decoded.uid;
     const user = await verifyProForCoach(decoded.uid);
     const allWorkouts = await fetchUserWorkoutsServer(decoded.uid);
     const workouts = allWorkouts.slice(0, 25);
@@ -166,14 +171,8 @@ Return STRICT JSON (no markdown fences):
       },
     });
   } catch (err) {
-    if (err instanceof AccessError) {
-      return NextResponse.json(
-        { error: err.message, code: err.code },
-        { status: err.status }
-      );
-    }
-    const msg = err instanceof Error ? err.message : "AI Coach analysis failed";
-    const status = msg.startsWith("UNAUTHORIZED") ? 401 : 500;
-    return NextResponse.json({ error: msg }, { status });
+    return apiErrorResponse(err, "AI Coach analysis failed");
+  } finally {
+    if (lockedUid) await releaseCoachLock(lockedUid).catch(console.error);
   }
 }
