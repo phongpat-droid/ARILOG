@@ -371,6 +371,18 @@ export const en = {
       "This permanently deletes your profile, all workout logs, PRs, and authentication account. This cannot be undone.",
     deleteConfirmCta: "Yes, Delete Everything",
   },
+  tools: {
+    title: "Quick Calculator",
+    weight: "Weight",
+    distance: "Distance",
+    pace: "Pace",
+    findPace: "Find pace",
+    findTime: "Find time",
+    distanceKm: "Distance (km)",
+    time: "Time (h:mm:ss)",
+    pacePerKm: "Pace (min/km)",
+    meters: "meters",
+  },
   paywall: {
     title: "Unlock ARILOG Pro",
     subtitle: "Train smarter at the barbell with instant AI scanning & coaching.",

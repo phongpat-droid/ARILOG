@@ -3,11 +3,12 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Crown, Dumbbell, Sparkles } from "lucide-react";
+import { Calculator, Crown, Dumbbell, Sparkles } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
 import { WorkoutsProvider } from "@/contexts/WorkoutsContext";
 import { Avatar } from "@/components/profile/Avatar";
+import { ConverterModal } from "@/components/tools/ConverterModal";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { IosInstallBanner } from "@/components/layout/IosInstallBanner";
 import { PaywallModal } from "@/components/billing/PaywallModal";
@@ -26,6 +27,7 @@ export default function AuthenticatedAppLayout({
   const { firebaseUser, profile, loading, configured } = useAuth();
   const { t, format } = useI18n();
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   useEffect(() => {
     if (loading) return;
@@ -74,7 +76,15 @@ export default function AuthenticatedAppLayout({
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setToolsOpen(true)}
+                aria-label={t.tools.title}
+                className="rounded-lg border border-slate-600 bg-slate-800 p-1.5 text-slate-100 hover:border-[#14c5bd]"
+              >
+                <Calculator className="h-4 w-4" />
+              </button>
               <button
                 type="button"
                 // the edit form holds its own bodyweight value, so no switching there
@@ -153,6 +163,7 @@ export default function AuthenticatedAppLayout({
         </div>
 
         <BottomNav />
+        <ConverterModal open={toolsOpen} onClose={() => setToolsOpen(false)} />
         <PaywallModal open={paywallOpen} onClose={() => setPaywallOpen(false)} />
       </div>
     </WorkoutsProvider>
