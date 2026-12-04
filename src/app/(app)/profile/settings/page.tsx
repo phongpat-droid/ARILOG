@@ -20,7 +20,8 @@ import { useI18n } from "@/contexts/I18nContext";
 import { PaywallModal } from "@/components/billing/PaywallModal";
 import { SubpageHeader } from "@/components/layout/SubpageHeader";
 import { getEffectiveTier } from "@/lib/access-control";
-import { convertWeight, roundBarbellWeight } from "@/lib/fitness-math";
+import { useUnitSwitch } from "@/lib/use-unit-switch";
+import { clearSavedPlans } from "@/lib/saved-plans";
 import { isAndroidTWA } from "@/lib/twa";
 import type { Language, WeightUnit } from "@/types/arilog";
 
@@ -28,6 +29,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const { profile, updateUserProfile, getIdToken, signOut } = useAuth();
   const { t, lang, setLang, format } = useI18n();
+  const switchUnit = useUnitSwitch();
 
   const [inTwa, setInTwa] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
@@ -91,22 +93,6 @@ export default function SettingsPage() {
     await updateUserProfile({ preferred_lang: nextLang });
   }
 
-  async function handleUnitToggle(nextUnit: WeightUnit) {
-    if (!profile || profile.preferred_unit === nextUnit) return;
-    const convertedBw =
-      profile.bodyweight && profile.bodyweight > 0
-        ? roundBarbellWeight(
-            convertWeight(profile.bodyweight, profile.preferred_unit, nextUnit),
-            nextUnit
-          )
-        : profile.bodyweight;
-
-    await updateUserProfile({
-      preferred_unit: nextUnit,
-      bodyweight: convertedBw,
-    });
-  }
-
   async function handleOpenPortal() {
     setPortalError(null);
     setPortalLoading(true);
@@ -145,6 +131,7 @@ export default function SettingsPage() {
       if (!res.ok) {
         throw new Error(data.error || t.common.errorGeneric);
       }
+      if (profile) clearSavedPlans(profile.uid);
       await signOut();
       router.replace("/login");
     } catch (err) {
@@ -200,7 +187,7 @@ export default function SettingsPage() {
               <button
                 key={u}
                 type="button"
-                onClick={() => handleUnitToggle(u)}
+                onClick={() => switchUnit(u)}
                 className={`rounded-lg px-3 py-1 text-[11px] font-black uppercase transition ${
                   profile.preferred_unit === u
                     ? "bg-[#00b8b0] text-white shadow-xs"

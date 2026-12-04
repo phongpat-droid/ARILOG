@@ -166,6 +166,9 @@ export const th: Dictionary = {
     saveAllParts: "บันทึกทั้งหมด ({count} พาร์ท)",
     savedSuccess: "บันทึกสถิติเรียบร้อย!",
     shareFlexCard: "แชร์ Flex Card",
+    savedPlansTitle: "แผนที่บันทึกไว้",
+    savedPlansHint: "เปิดดูซ้ำได้ ไม่เสียโควตา เก็บในเครื่องนี้ (10 รายการล่าสุด)",
+    savedPlanDraft: "ยังไม่ได้วิเคราะห์",
     recentToday: "ประวัติซ้อมล่าสุด",
   },
   manual: {

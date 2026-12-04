@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Crown, Dumbbell, Sparkles } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
@@ -11,6 +11,7 @@ import { Avatar } from "@/components/profile/Avatar";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { IosInstallBanner } from "@/components/layout/IosInstallBanner";
 import { PaywallModal } from "@/components/billing/PaywallModal";
+import { useUnitSwitch } from "@/lib/use-unit-switch";
 import { getEffectiveTier } from "@/lib/access-control";
 import { getTrialCountdown } from "@/lib/locale";
 
@@ -20,6 +21,8 @@ export default function AuthenticatedAppLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const switchUnit = useUnitSwitch();
   const { firebaseUser, profile, loading, configured } = useAuth();
   const { t, format } = useI18n();
   const [paywallOpen, setPaywallOpen] = useState(false);
@@ -72,9 +75,16 @@ export default function AuthenticatedAppLayout({
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="rounded-lg bg-slate-800 px-2 py-1 text-[11px] font-extrabold text-slate-200 uppercase">
-                {profile.preferred_unit}
-              </span>
+              <button
+                type="button"
+                // the edit form holds its own bodyweight value, so no switching there
+                disabled={pathname === "/profile/edit"}
+                onClick={() => switchUnit(profile.preferred_unit === "kg" ? "lbs" : "kg")}
+                aria-label={t.profile.unitLabel}
+                className="rounded-lg border border-slate-600 bg-slate-800 px-2.5 py-1 text-[11px] font-extrabold uppercase text-slate-100 hover:border-[#14c5bd] disabled:opacity-50"
+              >
+                {profile.preferred_unit} ⇄
+              </button>
               <button
                 type="button"
                 onClick={() => setPaywallOpen(true)}

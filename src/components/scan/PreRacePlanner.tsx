@@ -43,6 +43,8 @@ import type {
 
 interface PreRacePlannerProps {
   onRequirePaywall: (reason?: string) => void;
+  initialPlan?: RaceGamePlan;
+  onPlanReady?: (plan: RaceGamePlan) => void;
 }
 
 interface PlannerStation {
@@ -71,7 +73,7 @@ function buildStationsForPreset(
   }));
 }
 
-export function PreRacePlanner({ onRequirePaywall }: PreRacePlannerProps) {
+export function PreRacePlanner({ onRequirePaywall, initialPlan, onPlanReady }: PreRacePlannerProps) {
   const { profile, getIdToken } = useAuth();
   const { t, lang, format } = useI18n();
 
@@ -105,7 +107,7 @@ export function PreRacePlanner({ onRequirePaywall }: PreRacePlannerProps) {
   const [extraNotes, setExtraNotes] = useState("");
 
   const [generating, setGenerating] = useState(false);
-  const [racePlan, setRacePlan] = useState<RaceGamePlan | null>(null);
+  const [racePlan, setRacePlan] = useState<RaceGamePlan | null>(initialPlan ?? null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -282,6 +284,7 @@ export function PreRacePlanner({ onRequirePaywall }: PreRacePlannerProps) {
       }
 
       setRacePlan(data.racePlan as RaceGamePlan);
+      onPlanReady?.(data.racePlan as RaceGamePlan);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
     } finally {

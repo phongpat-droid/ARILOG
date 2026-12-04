@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Camera,
   Dumbbell,
@@ -24,6 +24,8 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
 import { PreRacePlanner } from "@/components/scan/PreRacePlanner";
+import { SavedPlansList } from "@/components/scan/SavedPlansList";
+import { loadSavedPlans, removeSavedPlan, savePlan, type SavedPlan } from "@/lib/saved-plans";
 import { compressImageToBase64 } from "@/lib/image-compress";
 import { hasProAccess } from "@/lib/access-control";
 import { formatDisplayDate } from "@/lib/locale";
@@ -65,7 +67,8 @@ function createEmptyPart(index: number): PreWodPartExtracted {
 }
 
 export function PreWodScanner({ onRequirePaywall }: PreWodScannerProps) {
-  const { profile, getIdToken } = useAuth();
+  const { firebaseUser, profile, getIdToken } = useAuth();
+  const uid = firebaseUser?.uid;
   const { t, lang } = useI18n();
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -79,6 +82,34 @@ export function PreWodScanner({ onRequirePaywall }: PreWodScannerProps) {
   const [plan, setPlan] = useState<TacticalGamePlan | null>(null);
   const [selectedPartIdx, setSelectedPartIdx] = useState<number | "all">("all");
   const [error, setError] = useState<string | null>(null);
+  const [savedPlans, setSavedPlans] = useState<SavedPlan[]>([]);
+  const [openedRace, setOpenedRace] = useState<SavedPlan | null>(null);
+  const entryId = useRef("");
+  const [openCount, setOpenCount] = useState(0);
+
+  useEffect(() => {
+    if (uid) setSavedPlans(loadSavedPlans(uid));
+  }, [uid]);
+
+  function remember(entry: Omit<SavedPlan, "id" | "createdAt">, id = String(Date.now())) {
+    if (!uid) return;
+    entryId.current = id;
+    setSavedPlans(savePlan(uid, { ...entry, id, createdAt: new Date().toISOString() }));
+  }
+
+  function openSaved(saved: SavedPlan) {
+    reset();
+    entryId.current = saved.id;
+    if (saved.racePlan) {
+      setOpenedRace(saved);
+      setOpenCount((n) => n + 1); // remount the planner even for the same entry
+      setInputMode("race");
+      return;
+    }
+    setDraftBoard(saved.board ?? null);
+    setPlan(saved.plan ?? null);
+    setSelectedPartIdx("all");
+  }
 
   function triggerPicker() {
     if (profile && !hasProAccess(profile)) {
@@ -130,6 +161,8 @@ export function PreWodScanner({ onRequirePaywall }: PreWodScannerProps) {
         extractedBoard.gym_name = profile.home_gym;
       }
       setDraftBoard(extractedBoard);
+      // saved right away: the scan is already used at this point
+      remember({ title: extractedBoard.class_title, board: extractedBoard });
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
     } finally {
@@ -180,6 +213,8 @@ export function PreWodScanner({ onRequirePaywall }: PreWodScannerProps) {
         extractedBoard.gym_name = profile.home_gym;
       }
       setDraftBoard(extractedBoard);
+      // saved right away: the scan is already used at this point
+      remember({ title: extractedBoard.class_title, board: extractedBoard });
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
     } finally {
@@ -217,6 +252,10 @@ export function PreWodScanner({ onRequirePaywall }: PreWodScannerProps) {
       }
 
       setPlan(data.plan as TacticalGamePlan);
+      remember(
+        { title: draftBoard.class_title, board: draftBoard, plan: data.plan as TacticalGamePlan },
+        entryId.current || undefined
+      );
       setSelectedPartIdx("all");
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.errorGeneric);
@@ -324,7 +363,6 @@ export function PreWodScanner({ onRequirePaywall }: PreWodScannerProps) {
         ref={inputRef}
         type="file"
         accept="image/*"
-        capture="environment"
         onChange={handleFileChange}
         className="hidden"
       />
@@ -349,6 +387,7 @@ export function PreWodScanner({ onRequirePaywall }: PreWodScannerProps) {
                   type="button"
                   onClick={() => {
                     setInputMode(m.id);
+                    setOpenedRace(null);
                     setError(null);
                   }}
                   className={`rounded-xl py-2 px-1.5 text-[11px] font-black flex items-center justify-center gap-1 transition ${
@@ -407,7 +446,12 @@ export function PreWodScanner({ onRequirePaywall }: PreWodScannerProps) {
 
           {/* MODE 2: PRE-RACE / RUNNING PACING PLANNER */}
           {inputMode === "race" && (
-            <PreRacePlanner onRequirePaywall={onRequirePaywall} />
+            <PreRacePlanner
+              key={openCount}
+              initialPlan={openedRace?.racePlan}
+              onPlanReady={(racePlan) => remember({ title: racePlan.title, racePlan })}
+              onRequirePaywall={onRequirePaywall}
+            />
           )}
 
           {/* MODE 3: PASTE / TYPE WOD TEXT */}
@@ -450,6 +494,14 @@ export function PreWodScanner({ onRequirePaywall }: PreWodScannerProps) {
             </form>
           )}
         </div>
+      )}
+
+      {!draftBoard && !plan && (
+        <SavedPlansList
+          plans={savedPlans}
+          onOpen={openSaved}
+          onRemove={(id) => uid && setSavedPlans(removeSavedPlan(uid, id))}
+        />
       )}
 
       {/* STAGE 2: Review & Edit Multi-Part Board Before AI Analysis */}

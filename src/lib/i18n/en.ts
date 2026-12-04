@@ -164,6 +164,9 @@ export const en = {
     saveAllParts: "Save All ({count} parts)",
     savedSuccess: "Workout saved!",
     shareFlexCard: "Share Flex Card",
+    savedPlansTitle: "Saved Plans",
+    savedPlansHint: "Reopen for free. Kept on this device (last 10).",
+    savedPlanDraft: "Not analyzed yet",
     recentToday: "Recent Workouts",
   },
   manual: {
