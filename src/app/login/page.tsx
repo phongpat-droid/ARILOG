@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Dumbbell, Sparkles, AlertTriangle, Globe } from "lucide-react";
+import { Sparkles, AlertTriangle, Globe } from "lucide-react";
+import { ArilogMark } from "@/components/brand/ArilogMark";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
 
@@ -70,9 +71,7 @@ export default function LoginPage() {
         <div className="max-w-md mx-auto">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-2.5">
-              <div className="h-10 w-10 rounded-full bg-[#132026] border-2 border-[#00b8b0] text-[#14c5bd] flex items-center justify-center">
-                <Dumbbell className="h-5 w-5" />
-              </div>
+              <ArilogMark className="h-10 w-10" />
               <div>
                 <div className="text-xl font-black tracking-tight leading-none">
                   <span className="text-[#14c5bd]">ARI</span>

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Dumbbell } from "lucide-react";
+import { ArilogMark } from "@/components/brand/ArilogMark";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
 
@@ -28,9 +28,7 @@ export default function HomeEntryPage() {
 
   return (
     <div className="min-h-dvh flex flex-col items-center justify-center bg-[#f3f7f8] px-6 text-center">
-      <div className="h-16 w-16 rounded-2xl bg-slate-950 shadow-lg flex items-center justify-center mb-4 animate-pulse">
-        <Dumbbell className="h-8 w-8 text-[#00b8b0]" />
-      </div>
+      <ArilogMark className="h-16 w-16 mb-4 shadow-lg rounded-2xl animate-pulse" />
       <h1 className="text-2xl font-black tracking-tight">
         <span className="text-[#00b8b0]">ARI</span>
         <span className="text-slate-950">LOG</span>

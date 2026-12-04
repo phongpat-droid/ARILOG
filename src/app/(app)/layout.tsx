@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Calculator, Crown, Dumbbell, Sparkles } from "lucide-react";
+import { Calculator, Crown, Sparkles } from "lucide-react";
+import { ArilogMark } from "@/components/brand/ArilogMark";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
 import { WorkoutsProvider } from "@/contexts/WorkoutsContext";
@@ -73,9 +74,7 @@ export default function AuthenticatedAppLayout({
         <header className="sticky top-0 z-30 bg-[#0b1215] text-white border-b border-slate-800 shadow-md safe-top">
           <div className="max-w-md mx-auto px-4 h-14 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-full bg-[#132026] border border-[#14c5bd] text-[#14c5bd] flex items-center justify-center">
-                <Dumbbell className="h-4 w-4" />
-              </div>
+              <ArilogMark className="h-8 w-8" />
               <span className="text-base font-black tracking-tight">
                 <span className="text-[#14c5bd]">ARI</span>
                 <span className="text-white">LOG</span>
