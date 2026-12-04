@@ -399,6 +399,21 @@ export const en = {
     freeFeaturesNote:
       "Free tier always keeps full access to your PR history, Manual Log, and Flex Card sharing.",
   },
+  boardImport: {
+    title: "Save from the gym board",
+    subtitle: "Check the score, then save it to your log.",
+    gym: "Gym",
+    date: "Date",
+    workout: "Workout",
+    score: "Score",
+    level: "Level",
+    note: "Note",
+    save: "Save to my log",
+    cancel: "Not now",
+    saved: "Saved to your log.",
+    viewLog: "Go to Today",
+    invalid: "This link has no score to save. Open it again from the gym board.",
+  },
 };
 
 export type Dictionary = typeof en;

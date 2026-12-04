@@ -15,6 +15,7 @@ import { PaywallModal } from "@/components/billing/PaywallModal";
 import { useUnitSwitch } from "@/lib/use-unit-switch";
 import { getEffectiveTier } from "@/lib/access-control";
 import { getTrialCountdown } from "@/lib/locale";
+import { readPendingImport } from "@/lib/board-import";
 
 export default function AuthenticatedAppLayout({
   children,
@@ -37,8 +38,13 @@ export default function AuthenticatedAppLayout({
     }
     if (profile && !profile.onboarding_completed) {
       router.replace("/onboarding");
+      return;
     }
-  }, [loading, configured, firebaseUser, profile, router]);
+    // A score sent from a gym board waits through sign-in and onboarding.
+    if (profile && pathname !== "/log-import" && readPendingImport()) {
+      router.replace("/log-import");
+    }
+  }, [loading, configured, firebaseUser, profile, router, pathname]);
 
   if (loading || !firebaseUser || !profile) {
     return (
