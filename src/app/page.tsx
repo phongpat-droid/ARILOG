@@ -28,7 +28,7 @@ export default function HomeEntryPage() {
 
   return (
     <div className="min-h-dvh flex flex-col items-center justify-center bg-[#f3f7f8] px-6 text-center">
-      <ArilogMark className="h-16 w-16 mb-4 shadow-lg rounded-2xl animate-pulse" />
+      <ArilogMark className="h-16 w-16 mb-4 animate-pulse" />
       <h1 className="text-2xl font-black tracking-tight">
         <span className="text-[#00b8b0]">ARI</span>
         <span className="text-slate-950">LOG</span>

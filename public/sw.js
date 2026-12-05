@@ -1,4 +1,4 @@
-const CACHE_NAME = "arilog-shell-v2";
+const CACHE_NAME = "arilog-shell-v3";
 const PRECACHE_URLS = ["/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
