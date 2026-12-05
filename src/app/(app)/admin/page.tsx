@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
@@ -24,8 +23,8 @@ const button =
   "rounded-lg bg-[#0b1215] text-white px-3 py-2 text-xs font-bold disabled:opacity-50";
 
 export default function AdminPage() {
-  const { firebaseUser, loading, getIdToken } = useAuth();
-  const { t, lang, setLang, format } = useI18n();
+  const { firebaseUser, loading, getIdToken, isAdmin } = useAuth();
+  const { t, lang, format } = useI18n();
   const [state, setState] = useState<"loading" | "ok" | "denied">("loading");
   const [users, setUsers] = useState<Account[]>([]);
   const [codes, setCodes] = useState<Code[]>([]);
@@ -72,8 +71,8 @@ export default function AdminPage() {
   }, [call, query]);
 
   useEffect(() => {
-    if (firebaseUser) void load();
-  }, [firebaseUser, load]);
+    if (isAdmin) void load();
+  }, [isAdmin, load]);
 
   async function change(path: string, body: unknown, question?: string) {
     if (question && !window.confirm(question)) return;
@@ -97,23 +96,13 @@ export default function AdminPage() {
   let notice = "";
   if (loading) notice = t.common.loading;
   else if (!firebaseUser) notice = t.admin.signIn;
+  else if (!isAdmin || state === "denied") notice = t.admin.notAdmin;
   else if (state === "loading") notice = t.common.loading;
-  else if (state === "denied") notice = t.admin.notAdmin;
 
   return (
-    <main className="min-h-dvh bg-[#e2ecef] text-slate-900 p-4">
-      <div className="max-w-2xl mx-auto space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-xl font-black">ARILOG · {t.admin.title}</h1>
-          <div className="flex items-center gap-3 text-xs font-bold">
-            <button type="button" onClick={() => setLang(lang === "en" ? "th" : "en")}>
-              {lang === "en" ? "TH" : "EN"}
-            </button>
-            <Link href={firebaseUser ? "/today" : "/login"} className="underline">
-              {t.admin.back}
-            </Link>
-          </div>
-        </div>
+    <div className="pb-4">
+      <div className="space-y-4">
+        <h1 className="text-xl font-black">{t.admin.title}</h1>
 
         {notice ? (
           <p className={card}>{notice}</p>
@@ -283,6 +272,6 @@ export default function AdminPage() {
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }

@@ -193,6 +193,8 @@ interface AuthContextValue {
     >
   ) => Promise<void>;
   getIdToken: () => Promise<string>;
+  /** True when the account has the `admin` claim (scripts/set-admin.ts). */
+  isAdmin: boolean;
 }
 
 const AuthContext = createContext<AuthContextValue>({
@@ -206,6 +208,7 @@ const AuthContext = createContext<AuthContextValue>({
   signOut: async () => {},
   updateUserProfile: async () => {},
   getIdToken: async () => "",
+  isAdmin: false,
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -408,6 +411,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [firebaseUser, setLang]
   );
 
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setIsAdmin(false);
+    if (!firebaseUser) return;
+    // Forcing a refresh picks up a claim granted after sign-in, without signing out.
+    firebaseUser
+      .getIdTokenResult(true)
+      .then((result) => {
+        if (live) setIsAdmin(result.claims.admin === true);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [firebaseUser]);
+
   const getIdToken = useCallback(async () => {
     if (!firebaseUser) throw new Error("Not authenticated");
     return firebaseUser.getIdToken();
@@ -426,6 +446,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signOut,
         updateUserProfile,
         getIdToken,
+        isAdmin,
       }}
     >
       {children}

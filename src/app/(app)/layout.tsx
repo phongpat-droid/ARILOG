@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Calculator, Crown, Sparkles } from "lucide-react";
+import { Calculator, Crown, ShieldCheck, Sparkles } from "lucide-react";
 import { ArilogMark } from "@/components/brand/ArilogMark";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
@@ -26,7 +26,7 @@ export default function AuthenticatedAppLayout({
   const router = useRouter();
   const pathname = usePathname();
   const switchUnit = useUnitSwitch();
-  const { firebaseUser, profile, loading, configured } = useAuth();
+  const { firebaseUser, profile, loading, configured, isAdmin } = useAuth();
   const { t, format } = useI18n();
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -82,6 +82,19 @@ export default function AuthenticatedAppLayout({
             </div>
 
             <div className="flex items-center gap-1.5">
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  aria-label={t.admin.title}
+                  className={`rounded-lg border p-1.5 hover:border-[#14c5bd] ${
+                    pathname === "/admin"
+                      ? "border-[#14c5bd] bg-[#14c5bd]/20 text-[#6df0e9]"
+                      : "border-slate-600 bg-slate-800 text-slate-100"
+                  }`}
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => setToolsOpen(true)}
