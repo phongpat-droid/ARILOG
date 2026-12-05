@@ -79,7 +79,9 @@ export default function PrivacyPolicyPage() {
               weights, track your personal records, highlight training
               imbalances, generate personalized AI Coach insights, and manage
               your subscription status. We never sell your personal data or
-              workout logs to third parties.
+              workout logs to third parties. The ARI service operator can see account
+              details (email, name, plan, trial end date and AI scan counts) to
+              manage accounts; workout logs and health details are not included.
             </p>
           </section>
 

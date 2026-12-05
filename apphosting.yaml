@@ -6,3 +6,6 @@ runConfig:
   minInstances: 0
   maxInstances: 4
   concurrency: 80
+env:
+  - variable: ADMIN_SUMMARY_KEY
+    secret: ADMIN_SUMMARY_KEY

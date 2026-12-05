@@ -1,6 +1,6 @@
 /**
- * Seed initial VIP invite code into Firestore collection `ath_vip_codes`.
- * Usage: npx tsx scripts/seed-vip-code.ts
+ * Seed a VIP invite code into Firestore collection `ath_vip_codes`.
+ * Usage: npx tsx scripts/seed-vip-code.ts <CODE>
  * Requires FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY in .env.local
  */
 import * as fs from "node:fs";
@@ -52,7 +52,12 @@ async function main() {
   }
 
   const db = getFirestore();
-  const code = "ARIFITVIP";
+  // The repo is public: never write a real code here.
+  const code = (process.argv[2] || "").trim().toUpperCase();
+  if (code.length < 8) {
+    console.error("Pass the new code: npx tsx scripts/seed-vip-code.ts <CODE> (8+ characters)");
+    process.exit(1);
+  }
   const docRef = db.collection("ath_vip_codes").doc(code);
   const snap = await docRef.get();
 

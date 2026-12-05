@@ -15,9 +15,9 @@ Mobile-First Global PWA for Functional Fitness, Hybrid Racing & Olympic Weightli
    firebase deploy --only firestore:rules,firestore:indexes
    ```
 
-3. **Seed initial VIP Invite Code (`ARIFITVIP`, 20 uses):**
+3. **Seed initial VIP Invite Code (`<CODE>`, 20 uses):**
    ```bash
-   npm run seed:vip
+   npm run seed:vip -- <CODE>
    ```
 
 4. **Run locally:**
