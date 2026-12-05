@@ -32,6 +32,8 @@ import {
 } from "@/lib/firebase/client";
 import { detectDefaultUnit, getDeviceTimezone } from "@/lib/locale";
 import { getCurrentUtcMonth } from "@/lib/access-control";
+import { fetchPublicBilling } from "@/lib/billing-client";
+import { parseStripeSubscription } from "@/lib/billing-config";
 import { useI18n } from "@/contexts/I18nContext";
 import type { AthUser, Language } from "@/types/arilog";
 
@@ -121,6 +123,7 @@ function hydrateAthUser(uid: string, raw: Record<string, unknown>): AthUser {
     trial_ends_at: toIsoString(raw.trial_ends_at),
     promo_code_used: (raw.promo_code_used as string | null) ?? null,
     stripe_customer_id: (raw.stripe_customer_id as string | null) ?? null,
+    stripe_subscription: parseStripeSubscription(raw.stripe_subscription),
     ai_scan_usage:
       raw.ai_scan_usage && typeof raw.ai_scan_usage === "object"
         ? {
@@ -226,8 +229,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const snap = await getDoc(ref);
 
     if (!snap.exists()) {
+      // Trial length comes from the admin page (ath_config/billing); the rules check the same value.
+      const { trialDays } = await fetchPublicBilling();
       const now = new Date();
-      const trialEnd = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      const trialEnd = new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000);
       const defaultName =
         user.displayName?.trim() || user.email?.split("@")[0] || "Athlete";
       const firstToken = defaultName.split(/\s+/)[0];
@@ -258,6 +263,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         trial_ends_at: Timestamp.fromDate(trialEnd),
         promo_code_used: null,
         stripe_customer_id: null,
+        stripe_subscription: null,
         ai_scan_usage: { month: getCurrentUtcMonth(now), count: 0 },
         cached_coach_insight: null,
         connected_gym_code: null,

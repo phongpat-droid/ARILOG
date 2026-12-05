@@ -18,10 +18,19 @@ service cloud.firestore {
         'trial_ends_at',
         'promo_code_used',
         'stripe_customer_id',
+        'stripe_subscription',
         'ai_scan_usage',
         'cached_coach_insight'
       ];
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(protectedKeys);
+    }
+
+    // Trial length set on the admin page; 14 when it was never saved.
+    function trialDays() {
+      let path = /databases/$(database)/documents/ath_config/billing;
+      return exists(path) && get(path).data.get('trialDays', null) is int
+        ? get(path).data.trialDays
+        : 14;
     }
 
     // ath_users/{uid}: strictly isolated to account owner
@@ -29,13 +38,15 @@ service cloud.firestore {
       allow read: if isOwner(uid);
 
       // Initial profile creation on first login: enforce initial trial tier & no forged VIP/Pro status.
-      // The client sets a 7-day trial from its own clock, so allow 1 day of clock skew.
+      // The client sets the trial from its own clock using the admin page's trial length
+      // (ath_config/billing, default 14 days), so allow 1 day of clock skew.
       allow create: if isOwner(uid)
         && request.resource.data.subscription_tier == 'trial'
         && request.resource.data.trial_ends_at is timestamp
-        && request.resource.data.trial_ends_at <= request.time + duration.value(8, 'd')
+        && request.resource.data.trial_ends_at <= request.time + duration.value(trialDays() + 1, 'd')
         && request.resource.data.promo_code_used == null
         && request.resource.data.stripe_customer_id == null
+        && request.resource.data.get('stripe_subscription', null) == null
         && request.resource.data.ai_scan_usage.count == 0
         && request.resource.data.cached_coach_insight == null;
 
@@ -62,6 +73,15 @@ service cloud.firestore {
 
     // ath_vip_codes/{code}: server-only via Admin SDK (/api/vip/redeem) to prevent enumeration & tampering
     match /ath_vip_codes/{code} {
+      allow read, write: if false;
+    }
+
+    // Billing settings and processed Stripe events: server-only (admin API and webhook).
+    // The public part of the settings is served by /api/billing/config.
+    match /ath_config/{doc} {
+      allow read, write: if false;
+    }
+    match /ath_stripe_events/{eventId} {
       allow read, write: if false;
     }
   }

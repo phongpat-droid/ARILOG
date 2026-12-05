@@ -6,6 +6,7 @@ import {
   FAIR_USE_MONTHLY_SCANS,
   getCurrentUtcMonth,
 } from "@/lib/access-control";
+import { parseStripeSubscription } from "@/lib/billing-config";
 import type { AthUser, AthWorkout } from "@/types/arilog";
 
 export class AccessError extends Error {
@@ -110,6 +111,7 @@ export function hydrateServerUser(
     trial_ends_at: toIso(raw.trial_ends_at),
     promo_code_used: (raw.promo_code_used as string | null) ?? null,
     stripe_customer_id: (raw.stripe_customer_id as string | null) ?? null,
+    stripe_subscription: parseStripeSubscription(raw.stripe_subscription),
     ai_scan_usage:
       raw.ai_scan_usage && typeof raw.ai_scan_usage === "object"
         ? {
@@ -169,7 +171,7 @@ export async function verifyProAndConsumeScan(uid: string): Promise<AthUser> {
       });
       throw new AccessError(
         "PAYWALL_REQUIRED",
-        "Your 7-day trial has ended. Upgrade to ARILOG Pro to continue using AI Scan.",
+        "Your trial has ended. Upgrade to ARILOG Pro to continue using AI Scan.",
         402
       );
     }
@@ -284,7 +286,7 @@ export async function verifyProOnly(uid: string): Promise<AthUser> {
     });
     throw new AccessError(
       "PAYWALL_REQUIRED",
-      "Your 7-day trial has ended. Upgrade to ARILOG Pro to continue using AI features.",
+      "Your trial has ended. Upgrade to ARILOG Pro to continue using AI features.",
       402
     );
   }
@@ -384,7 +386,7 @@ export async function verifyProForCoach(uid: string): Promise<AthUser> {
     });
     throw new AccessError(
       "PAYWALL_REQUIRED",
-      "Your 7-day trial has ended. Upgrade to ARILOG Pro to unlock AI Personal Coach.",
+      "Your trial has ended. Upgrade to ARILOG Pro to unlock AI Personal Coach.",
       402
     );
   }

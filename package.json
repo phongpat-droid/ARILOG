@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/lib/billing-config.test.ts",
     "seed:vip": "tsx scripts/seed-vip-code.ts"
   },
   "dependencies": {

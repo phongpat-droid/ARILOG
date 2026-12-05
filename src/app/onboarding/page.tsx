@@ -431,7 +431,17 @@ export default function OnboardingPage() {
             className="w-full h-12 rounded-xl bg-[#009e96] text-white font-black text-sm hover:bg-[#00857e] active:scale-[0.99] transition shadow-md shadow-[#009e96]/30 flex items-center justify-center gap-2 disabled:opacity-50"
           >
             <Sparkles className="h-4 w-4" />
-            {saving ? t.common.saving : t.onboarding.finishCta}
+            {saving
+              ? t.common.saving
+              : format(t.onboarding.finishCta, {
+                  // The trial was set when the account was made, so count what is left of it.
+                  days: Math.max(
+                    1,
+                    Math.ceil(
+                      (new Date(profile?.trial_ends_at ?? 0).getTime() - Date.now()) / 86_400_000
+                    ) || 1
+                  ),
+                })}
           </button>
         )}
       </div>

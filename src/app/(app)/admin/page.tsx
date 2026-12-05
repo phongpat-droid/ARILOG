@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
+import { BillingSettings } from "@/components/admin/BillingSettings";
 
 interface Account {
   uid: string;
@@ -113,6 +114,8 @@ export default function AdminPage() {
                 {message === "saved" ? t.admin.saved : t.admin.failed}
               </p>
             )}
+
+            <BillingSettings getIdToken={getIdToken} />
 
             <section className={`${card} space-y-3`}>
               <h2 className="font-extrabold">{t.admin.users}</h2>

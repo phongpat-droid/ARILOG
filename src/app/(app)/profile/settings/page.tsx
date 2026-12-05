@@ -56,6 +56,20 @@ export default function SettingsPage() {
   if (!profile) return null;
 
   const tier = getEffectiveTier(profile);
+  const sub = profile.stripe_subscription;
+  const subDate = sub?.current_period_end_ms
+    ? new Date(sub.current_period_end_ms).toLocaleDateString(lang === "th" ? "th-TH" : "en-GB")
+    : "";
+  const subInterval =
+    sub?.interval === "year" ? t.profile.intervalYear : sub?.interval === "month" ? t.profile.intervalMonth : "";
+  let subLine = "";
+  if (sub && tier === "pro") {
+    if (sub.status === "past_due") subLine = t.profile.subPastDue;
+    else if (sub.cancel_at_period_end && subDate) subLine = format(t.profile.subEnds, { date: subDate });
+    else if (sub.status === "trialing" && subDate)
+      subLine = format(t.profile.subTrialing, { interval: subInterval, date: subDate });
+    else if (subDate) subLine = format(t.profile.subNextCharge, { interval: subInterval, date: subDate });
+  }
 
   async function handleRedeemVip(e: React.FormEvent) {
     e.preventDefault();
@@ -264,7 +278,17 @@ export default function SettingsPage() {
               </div>
             )}
 
-            {profile.stripe_customer_id ? (
+            {subLine && (
+              <p
+                className={`text-xs font-bold ${
+                  sub?.status === "past_due" ? "text-red-700" : "text-slate-600"
+                }`}
+              >
+                {subLine}
+              </p>
+            )}
+
+            {profile.stripe_customer_id && (
               <button
                 type="button"
                 disabled={portalLoading}
@@ -274,7 +298,8 @@ export default function SettingsPage() {
                 <ExternalLink className="h-3.5 w-3.5 text-[#00b8b0]" />
                 {portalLoading ? t.common.loading : t.profile.manageSubBtn}
               </button>
-            ) : tier !== "lifetime_vip" ? (
+            )}
+            {tier === "pro" ? null : tier !== "lifetime_vip" ? (
               <button
                 type="button"
                 onClick={() => {

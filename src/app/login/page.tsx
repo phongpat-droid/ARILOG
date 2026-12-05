@@ -7,6 +7,7 @@ import { Sparkles, AlertTriangle, Globe } from "lucide-react";
 import { ArilogMark } from "@/components/brand/ArilogMark";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
+import { usePublicBilling } from "@/lib/billing-client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,7 +20,8 @@ export default function LoginPage() {
     signInEmail,
     signUpEmail,
   } = useAuth();
-  const { t, lang, setLang } = useI18n();
+  const { t, lang, setLang, format } = useI18n();
+  const { config: billing } = usePublicBilling();
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [displayName, setDisplayName] = useState("");
@@ -95,7 +97,7 @@ export default function LoginPage() {
 
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00b8b0]/20 border border-[#14c5bd]/45 px-3 py-1 text-xs font-bold text-[#6df0e9] mb-3">
             <Sparkles className="h-3.5 w-3.5 text-[#14c5bd]" />
-            {t.auth.trialHighlight}
+            {format(t.auth.trialHighlight, { days: billing.trialDays })}
           </span>
           <h1 className="text-2xl sm:text-[28px] font-black tracking-tight text-white leading-snug">
             {t.auth.welcomeTitle}

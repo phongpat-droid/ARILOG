@@ -79,39 +79,6 @@ export function detectUserCurrency(
   return "usd";
 }
 
-export interface PricingDisplay {
-  currency: CurrencyCode;
-  monthlyPrice: string;
-  yearlyPrice: string;
-  monthlySuffix: string;
-  yearlySuffix: string;
-  savingsText: string;
-}
-
-export function getPricingDisplay(
-  currency: CurrencyCode,
-  lang: Language
-): PricingDisplay {
-  if (currency === "thb") {
-    return {
-      currency: "thb",
-      monthlyPrice: "฿99",
-      yearlyPrice: "฿790",
-      monthlySuffix: lang === "th" ? "/เดือน" : "/month",
-      yearlySuffix: lang === "th" ? "/ปี" : "/year",
-      savingsText: lang === "th" ? "ประหยัด 33%" : "Save 33%",
-    };
-  }
-  return {
-    currency: "usd",
-    monthlyPrice: "$2.99",
-    yearlyPrice: "$24.99",
-    monthlySuffix: lang === "th" ? "/เดือน" : "/month",
-    yearlySuffix: lang === "th" ? "/ปี" : "/year",
-    savingsText: lang === "th" ? "ประหยัด 30%" : "Save 30%",
-  };
-}
-
 /**
  * Calculates remaining trial time in days/hours from UTC ISO timestamp.
  */

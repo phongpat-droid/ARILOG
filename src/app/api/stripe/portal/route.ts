@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { apiErrorResponse } from "@/lib/api-errors";
 import { getAdminDb, verifyIdTokenFromRequest } from "@/lib/firebase/admin";
-import { getStripeClient } from "@/lib/stripe";
+import { appUrl, getStripeClient, portalConfigurationId } from "@/lib/stripe";
 
 export async function POST(request: Request) {
   try {
@@ -19,15 +19,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL ||
-      request.headers.get("origin") ||
-      "http://localhost:3000";
-
     const stripe = getStripeClient();
     const portalSession = await stripe.billingPortal.sessions.create({
       customer: customerId,
-      return_url: `${appUrl}/profile`,
+      return_url: `${appUrl(request)}/profile/settings`,
+      configuration: await portalConfigurationId(stripe),
     });
 
     return NextResponse.json({ url: portalSession.url });

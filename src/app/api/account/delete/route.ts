@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { apiErrorResponse } from "@/lib/api-errors";
+import { cancelSubscriptionForDeletedAccount } from "@/lib/stripe";
 import {
   getAdminAuth,
   getAdminDb,
@@ -11,6 +12,10 @@ export async function POST(request: Request) {
     const decoded = await verifyIdTokenFromRequest(request);
     const uid = decoded.uid;
     const db = getAdminDb();
+
+    // 0. Stop any card plan first, so a deleted account is never charged again.
+    const userSnap = await db.collection("ath_users").doc(uid).get();
+    await cancelSubscriptionForDeletedAccount(userSnap.data());
 
     // 1. Delete all workouts owned by this uid in batches of 400
     const workoutsSnap = await db

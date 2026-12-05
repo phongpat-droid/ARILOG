@@ -1,3 +1,5 @@
+import type { StripeSubscriptionState } from "@/lib/billing-config";
+
 export type WeightUnit = "kg" | "lbs";
 export type Language = "en" | "th";
 export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
@@ -120,6 +122,8 @@ export interface AthUser {
   trial_ends_at: string; // ISO UTC string
   promo_code_used: string | null;
   stripe_customer_id: string | null;
+  /** Written by the Stripe webhook only. */
+  stripe_subscription: StripeSubscriptionState | null;
   ai_scan_usage: AiScanUsage;
   cached_coach_insight: CachedCoachInsight | null;
   connected_gym_code: string | null;
